@@ -8,10 +8,15 @@ export default class ImageUI extends BackendUI<Image> {
 	}
 
 	protected get format() { return this.node.querySelector<HTMLSelectElement>(".format")!; }
+	protected get transparent() { return this.node.querySelector<HTMLInputElement>(".transparent")!; }
 
 	async save() {
-		let url = await this.backend.save(this.format.value as Format);
-		this.backend.download(url);
+		try {
+			let url = await this.backend.save(this.format.value as Format, this.transparent.checked);
+			this.backend.download(url);
+		} catch (e) {
+			this.error(e);
+		}
 	}
 
 	load() {}

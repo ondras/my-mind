@@ -217,6 +217,11 @@ button:not(:disabled) {
   text-align: right;
   padding-right: 16px;
 }
+.pane#io #image input[type=checkbox] {
+  width: auto;
+  margin: 0;
+  vertical-align: middle;
+}
 .pane#io button {
   width: 45%;
 }
