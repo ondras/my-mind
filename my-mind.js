@@ -1973,10 +1973,15 @@ ${text}`);
     constructor() {
       super("image");
     }
-    async save(format) {
+    async save(format, transparent = true) {
       const serializer = new XMLSerializer();
       const encoder = new TextEncoder();
-      let xmlStr = serializer.serializeToString(currentMap.node);
+      let node11 = currentMap.node;
+      if (!transparent) {
+        node11 = node11.cloneNode(true);
+        node11.prepend(node2("rect", { width: "100%", height: "100%", fill: "white" }));
+      }
+      let xmlStr = serializer.serializeToString(node11);
       let encoded = encoder.encode(xmlStr);
       let byteString = [...encoded].map((byte) => String.fromCharCode(byte)).join("");
       let base64 = btoa(byteString);
@@ -1990,10 +1995,15 @@ ${text}`);
           canvas.width = img.width;
           canvas.height = img.height;
           canvas.getContext("2d").drawImage(img, 0, 0);
-          return new Promise((resolve) => {
-            canvas.toBlob((blob) => resolve(URL.createObjectURL(blob)), "image/png");
+          return new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                resolve(URL.createObjectURL(blob));
+              } else {
+                reject(new Error("Could not create the PNG image."));
+              }
+            }, "image/png");
           });
-          break;
       }
     }
     download(href) {
@@ -2005,9 +2015,10 @@ ${text}`);
   };
   async function waitForImageLoad(src) {
     let img = new Image();
-    img.src = src;
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Could not load the map image."));
+      img.src = src;
     });
   }
 
@@ -2019,9 +2030,16 @@ ${text}`);
     get format() {
       return this.node.querySelector(".format");
     }
+    get transparent() {
+      return this.node.querySelector(".transparent");
+    }
     async save() {
-      let url = await this.backend.save(this.format.value);
-      this.backend.download(url);
+      try {
+        let url = await this.backend.save(this.format.value, this.transparent.checked);
+        this.backend.download(url);
+      } catch (e) {
+        this.error(e);
+      }
     }
     load() {
     }
